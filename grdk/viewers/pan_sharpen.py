@@ -13,7 +13,7 @@ from typing import Any, Optional
 import numpy as np
 
 # GRDL Processors
-from grdl.image_processing.fusion import (
+from grdl_eo.fusion import (
     BroveyPanSharpenTransform,
     SimpleMeanFusionTransform,
     brovey_pan_sharpen,

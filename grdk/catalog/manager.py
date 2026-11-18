@@ -21,10 +21,13 @@ See LICENSE file for full text.
 
 from __future__ import annotations
 
+import importlib
+import importlib.metadata
 import json
 import logging
 import os
 import sys
+import threading
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -35,6 +38,42 @@ _log = logging.getLogger("grdk.catalog")
 _CONFIG_DIR = Path.home() / ".grdl"
 _CONFIG_FILE = _CONFIG_DIR / "config.json"
 _CACHE_FILE = _CONFIG_DIR / ".catalog_cache.json"
+_CONFIG_LOCK = threading.RLock()
+
+
+def _discover_entry_point_catalog_paths() -> list[tuple[str, Path]]:
+    """Discover ``(entry_point_name, catalog_yaml_path)`` pairs from ``grdl.catalogs``."""
+    found: list[tuple[str, Path]] = []
+    eps = importlib.metadata.entry_points(group="grdl.catalogs")
+    for ep in sorted(eps, key=lambda e: e.name):
+        try:
+            resolved = None
+            try:
+                target = ep.load()
+                resolved = target() if callable(target) else target
+            except (AttributeError, ImportError) as load_exc:
+                pkg_name = ep.module.split(".")[0]
+                pkg = importlib.import_module(pkg_name)
+                for p in getattr(pkg, "__path__", []):
+                    for candidate in (
+                        Path(p) / pkg_name / "catalog.yaml",
+                        Path(p) / "catalog.yaml",
+                    ):
+                        if candidate.exists():
+                            resolved = candidate
+                            break
+                    if resolved is not None:
+                        break
+                if resolved is None:
+                    raise load_exc
+
+            if resolved is not None:
+                cat_path = Path(resolved)
+                if cat_path.exists():
+                    found.append((ep.name, cat_path))
+        except Exception as exc:
+            _log.warning("Failed discovering entry-point catalog %s: %s", ep.name, exc)
+    return found
 
 
 @dataclass
@@ -67,62 +106,94 @@ class CatalogPreferencesManager:
 
     @classmethod
     def load_config(cls) -> dict[str, Any]:
-        _CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        if _CONFIG_FILE.exists():
-            try:
-                with open(_CONFIG_FILE, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                _log.warning("Could not load %s: %s", _CONFIG_FILE, e)
-        return {}
+        with _CONFIG_LOCK:
+            _CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+            if _CONFIG_FILE.exists():
+                try:
+                    with open(_CONFIG_FILE, "r", encoding="utf-8") as f:
+                        return json.load(f)
+                except Exception as e:
+                    _log.warning("Could not load %s: %s", _CONFIG_FILE, e)
+            return {}
 
     @classmethod
     def save_config(cls, data: dict[str, Any]) -> None:
-        _CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        try:
-            with open(_CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
-        except Exception as e:
-            _log.error("Failed to write %s: %s", _CONFIG_FILE, e)
+        with _CONFIG_LOCK:
+            _CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+            try:
+                with open(_CONFIG_FILE, "w", encoding="utf-8") as f:
+                    json.dump(data, f, indent=2)
+            except Exception as e:
+                _log.error("Failed to write %s: %s", _CONFIG_FILE, e)
 
     @classmethod
     def get_configured_catalogs(cls) -> list[CatalogEntry]:
-        config = cls.load_config()
-        raw_entries = config.get("catalogs")
+        with _CONFIG_LOCK:
+            config = cls.load_config()
+            raw_entries = config.get("catalogs")
 
-        # Default fallback if no catalogs configured yet
-        if not raw_entries:
-            from grdl_rt.catalog.resolver import resolve_catalog_path
-            default_path = resolve_catalog_path()
-            default_entry = CatalogEntry(
-                name="Default Catalog",
-                path=str(default_path),
-                backend_type="sqlite",
-                enabled=True,
-            )
-            raw_entries = [default_entry.to_dict()]
-            config["catalogs"] = raw_entries
-            cls.save_config(config)
+            # Default fallback if no catalogs configured yet
+            changed = False
+            if not raw_entries:
+                from grdl_rt.catalog.resolver import resolve_catalog_path
+                default_path = resolve_catalog_path()
+                default_entry = CatalogEntry(
+                    name="Default Catalog",
+                    path=str(default_path),
+                    backend_type="sqlite",
+                    enabled=True,
+                )
+                raw_entries = [default_entry.to_dict()]
+                changed = True
 
-        return [CatalogEntry.from_dict(d) for d in raw_entries]
+            entries = [CatalogEntry.from_dict(d) for d in raw_entries]
+            existing_paths: set[str] = set()
+            for entry in entries:
+                try:
+                    existing_paths.add(str(Path(entry.path).resolve()))
+                except OSError:
+                    existing_paths.add(entry.path)
+
+            for ep_name, ep_path in _discover_entry_point_catalog_paths():
+                resolved_ep = str(ep_path.resolve())
+                if resolved_ep not in existing_paths:
+                    ep_entry = CatalogEntry(
+                        name=f"{ep_name} Catalog",
+                        path=resolved_ep,
+                        backend_type="yaml",
+                        enabled=True,
+                    )
+                    entries.append(ep_entry)
+                    raw_entries.append(ep_entry.to_dict())
+                    existing_paths.add(resolved_ep)
+                    changed = True
+
+            if changed:
+                config["catalogs"] = raw_entries
+                cls.save_config(config)
+
+            return entries
 
     @classmethod
     def save_configured_catalogs(cls, catalogs: list[CatalogEntry]) -> None:
-        config = cls.load_config()
-        config["catalogs"] = [c.to_dict() for c in catalogs]
-        cls.save_config(config)
+        with _CONFIG_LOCK:
+            config = cls.load_config()
+            config["catalogs"] = [c.to_dict() for c in catalogs]
+            cls.save_config(config)
 
     @classmethod
     def get_output_destination_mode(cls) -> str:
         """Returns 'replace' (default) or 'dual'."""
-        config = cls.load_config()
-        return config.get("catalog_execution_output_mode", "replace")
+        with _CONFIG_LOCK:
+            config = cls.load_config()
+            return config.get("catalog_execution_output_mode", "replace")
 
     @classmethod
     def set_output_destination_mode(cls, mode: str) -> None:
-        config = cls.load_config()
-        config["catalog_execution_output_mode"] = mode
-        cls.save_config(config)
+        with _CONFIG_LOCK:
+            config = cls.load_config()
+            config["catalog_execution_output_mode"] = mode
+            cls.save_config(config)
 
 
 class CatalogManager:
@@ -205,13 +276,20 @@ class CatalogManager:
         from grdl_rt.catalog.database import SqliteArtifactCatalog
         from grdl_rt.catalog.yaml_catalog import YamlArtifactCatalog
         from grdl_rt.catalog.federated import FederatedArtifactCatalog
-        from grdl_rt.execution.discovery import init_discovery
+        from grdl_rt.execution.discovery import discover_entry_point_catalogs, init_discovery
 
         backend_instances = []
         updated_catalogs = []
+        configured_paths: set[str] = set()
+        disabled_paths: set[str] = set()
 
         for cat in self._catalogs:
             p = Path(cat.path)
+            try:
+                resolved_p = str(p.resolve())
+            except OSError:
+                resolved_p = cat.path
+
             current_mtime = 0.0
             count = 0
             if p.exists():
@@ -220,13 +298,16 @@ class CatalogManager:
                 except OSError:
                     pass
 
-            if cat.enabled and p.exists():
+            if not cat.enabled:
+                disabled_paths.add(resolved_p)
+            elif p.exists():
                 try:
                     if cat.backend_type == "yaml" or p.suffix in (".yaml", ".yml"):
                         backend = YamlArtifactCatalog(p)
                     else:
                         backend = SqliteArtifactCatalog(p)
                     backend_instances.append(backend)
+                    configured_paths.add(resolved_p)
                     count = len(backend.list_artifacts())
                 except Exception as e:
                     _log.warning("Failed opening catalog %s: %s", cat.name, e)
@@ -237,6 +318,24 @@ class CatalogManager:
 
         self._catalogs = updated_catalogs
         CatalogPreferencesManager.save_configured_catalogs(self._catalogs)
+
+        discovery_instances = list(backend_instances)
+        for ep_cat in discover_entry_point_catalogs():
+            ep_path = getattr(ep_cat, "_file_path", None)
+            if ep_path is not None:
+                try:
+                    resolved_ep = str(Path(ep_path).resolve())
+                except OSError:
+                    resolved_ep = str(ep_path)
+                if resolved_ep in configured_paths or resolved_ep in disabled_paths:
+                    continue
+                configured_paths.add(resolved_ep)
+            discovery_instances.append(ep_cat)
+
+        if len(discovery_instances) == 1:
+            init_discovery(discovery_instances[0])
+        elif discovery_instances:
+            init_discovery(FederatedArtifactCatalog(discovery_instances))
 
         if not backend_instances:
             self._cached_artifacts = []
@@ -249,9 +348,6 @@ class CatalogManager:
             active_catalog = FederatedArtifactCatalog(backend_instances)
 
         self._active_catalog = active_catalog
-
-        # Wire into grdl-runtime's discovery system so WorkflowExecutor finds processors
-        init_discovery(active_catalog)
 
         all_artifacts = active_catalog.list_artifacts()
         self._cached_artifacts = all_artifacts
@@ -275,6 +371,27 @@ class CatalogManager:
         if self._active_catalog is None:
             self.refresh_cache()
         return self._active_catalog
+
+    def get_writable_catalog(self) -> Optional[Any]:
+        """Return a writable SQLite catalog backend for local workflow registration."""
+        from grdl_rt.catalog.database import SqliteArtifactCatalog
+        from grdl_rt.catalog.resolver import resolve_catalog_path
+
+        for cat in self._catalogs:
+            if not cat.enabled:
+                continue
+            p = Path(cat.path)
+            if cat.backend_type == "sqlite" or p.suffix in (".db", ".sqlite", ".sqlite3"):
+                try:
+                    return SqliteArtifactCatalog(p)
+                except Exception as e:
+                    _log.warning("Failed opening writable catalog %s: %s", cat.name, e)
+
+        try:
+            return SqliteArtifactCatalog(db_path=resolve_catalog_path())
+        except Exception as e:
+            _log.warning("Failed opening default writable catalog: %s", e)
+            return None
 
     def get_artifact(self, name: str, version: Optional[str] = None) -> Optional[Any]:
         for art in self._cached_artifacts:

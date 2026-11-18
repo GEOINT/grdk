@@ -14,7 +14,7 @@ from typing import Any, List, Optional
 import numpy as np
 
 # GRDL Spectral Processors
-from grdl.image_processing.spectral import (
+from grdl_eo.spectral import (
     SpectralIndexTransform,
     compute_spectral_index,
 )

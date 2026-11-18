@@ -83,6 +83,7 @@ class OWWorkflowManager(OWBaseWidget):
         super().__init__()
 
         self._catalog = None
+        self._writable_catalog = None
         self._workflows: List[Artifact] = []
 
         # --- Control area ---
@@ -148,6 +149,7 @@ class OWWorkflowManager(OWBaseWidget):
             from grdk.catalog.manager import CatalogManager
             mgr = CatalogManager()
             self._catalog = mgr.get_catalog()
+            self._writable_catalog = mgr.get_writable_catalog()
             self.Error.catalog_error.clear()
         except Exception:
             try:
@@ -156,6 +158,7 @@ class OWWorkflowManager(OWBaseWidget):
 
                 path = resolve_catalog_path()
                 self._catalog = ArtifactCatalog(db_path=path)
+                self._writable_catalog = self._catalog
                 self.Error.catalog_error.clear()
             except Exception as e:
                 self.Error.catalog_error(str(e))
@@ -190,7 +193,7 @@ class OWWorkflowManager(OWBaseWidget):
 
     def _on_import(self) -> None:
         """Import a workflow from a YAML file."""
-        if self._catalog is None:
+        if self._writable_catalog is None:
             return
 
         path, _ = QFileDialog.getOpenFileName(
@@ -216,7 +219,7 @@ class OWWorkflowManager(OWBaseWidget):
                 python_dsl=compiler.to_python(wf_def),
                 tags=wf_def.tags.to_dict(),
             )
-            self._catalog.add_artifact(artifact)
+            self._writable_catalog.add_artifact(artifact)
             self.Information.imported()
             self._on_refresh()
         except Exception:
@@ -252,15 +255,20 @@ class OWWorkflowManager(OWBaseWidget):
     def _on_remove(self) -> None:
         """Remove the selected workflow from catalog."""
         row = self._list_widget.currentRow()
-        if row < 0 or row >= len(self._workflows) or self._catalog is None:
+        if row < 0 or row >= len(self._workflows) or self._writable_catalog is None:
             return
 
         wf = self._workflows[row]
-        self._catalog.remove_artifact(wf.name, wf.version)
+        self._writable_catalog.remove_artifact(wf.name, wf.version)
         self._on_refresh()
 
     def onDeleteWidget(self) -> None:
         """Close catalog on widget removal."""
+        if (
+            self._writable_catalog is not None
+            and self._writable_catalog is not self._catalog
+        ):
+            self._writable_catalog.close()
         if self._catalog is not None:
             self._catalog.close()
         super().onDeleteWidget()

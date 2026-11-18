@@ -190,7 +190,7 @@ class _PauliWorker(QThread):
 
             # Step 4 — wrap as ImageStack for OWStackViewer
             self.log_message.emit("Wrapping result as Image Stack…")
-            from grdl.image_processing.decomposition.pauli import PauliDecomposition
+            from grdl_sar.decomposition.pauli import PauliDecomposition
             from grdl.IO.models.base import ImageMetadata
             rgb_metadata = ImageMetadata(
                 format='PauliRGB',

@@ -218,7 +218,7 @@ class WorkflowMacroRecorder:
         if catalog is None:
             from grdk.catalog.manager import CatalogManager
             mgr = CatalogManager()
-            catalog = mgr.get_catalog()
+            catalog = mgr.get_writable_catalog()
 
         compiler = DslCompiler()
         yaml_text = self.to_yaml()

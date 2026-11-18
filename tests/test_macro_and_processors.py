@@ -22,7 +22,7 @@ else:
     _app = QApplication.instance()
 
 # GRDL Processors
-from grdl.image_processing.filters.edge import (
+from grdl_eo.filters.edge import (
     HighPassFilter,
     LaplacianFilter,
     SobelFilter,
@@ -30,17 +30,17 @@ from grdl.image_processing.filters.edge import (
 )
 from grdl.image_processing.filters.linear import GaussianFilter, MeanFilter
 from grdl.image_processing.filters.rank import MedianFilter
-from grdl.image_processing.filters.sar_speckle import (
+from grdl_sar.filters.sar_speckle import (
     BoxcarFilter,
     FrostFilter,
     KuanFilter,
 )
-from grdl.image_processing.filters.standard_lee import LeeFilter
-from grdl.image_processing.fusion import (
+from grdl_sar.filters.standard_lee import LeeFilter
+from grdl_eo.fusion import (
     BroveyPanSharpenTransform,
     SimpleMeanFusionTransform,
 )
-from grdl.image_processing.spectral import (
+from grdl_eo.spectral import (
     SpectralIndexTransform,
     compute_spectral_index,
 )
@@ -118,7 +118,7 @@ class TestWorkflowMacroRecorder:
         s1 = recorder.add_step(SobelFilter, params={"output_type": "magnitude"})
         assert recorder.step_count() == 1
         assert s1.id == "SobelFilter_1"
-        assert s1.processor_name == "grdl.image_processing.filters.edge.SobelFilter"
+        assert s1.processor_name == "grdl_eo.filters.edge.SobelFilter"
 
         s2 = recorder.add_step(GaussianFilter, params={"sigma": 2.0})
         assert recorder.step_count() == 2

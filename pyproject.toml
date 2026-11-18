@@ -30,8 +30,8 @@ classifiers = [
 dependencies = [
     "numpy>=2.0.0",
     "scipy>=1.11.0",
-    "grdl>=0.7.3",
-    "grdl-runtime>=0.1.2",
+    "grdl>=0.8.1",
+    "grdl-runtime>=0.2.0",
     "PyQt6>=6.5",
     "orange3>=3.36",
     "orange-widget-base",
@@ -44,7 +44,7 @@ dev = [
     "mypy",
 ]
 gpu = [
-    "grdl-runtime[gpu]>=0.1.2",
+    "grdl-runtime[gpu]>=0.2.0",
 ]
 
 [project.scripts]

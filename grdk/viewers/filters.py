@@ -15,7 +15,7 @@ from typing import Any, Optional
 import numpy as np
 
 # GRDL Processors
-from grdl.image_processing.filters.edge import (
+from grdl_eo.filters.edge import (
     HighPassFilter,
     LaplacianFilter,
     SobelFilter,
@@ -23,12 +23,12 @@ from grdl.image_processing.filters.edge import (
 )
 from grdl.image_processing.filters.linear import GaussianFilter, MeanFilter
 from grdl.image_processing.filters.rank import MedianFilter
-from grdl.image_processing.filters.sar_speckle import (
+from grdl_sar.filters.sar_speckle import (
     BoxcarFilter,
     FrostFilter,
     KuanFilter,
 )
-from grdl.image_processing.filters.standard_lee import LeeFilter
+from grdl_sar.filters.standard_lee import LeeFilter
 
 try:
     from PyQt6.QtWidgets import (

@@ -281,3 +281,29 @@ def test_viewer_catalog_result_dual_mode(temp_grdl_env):
     assert window._viewer.right_viewer.canvas.source_array is not None
 
     window.close()
+
+
+def test_entry_point_catalog_discovery_and_writable_catalog(temp_grdl_env):
+    """Verify entry-point catalogs are discovered, federated, and paired with a writable DB."""
+    from grdl_rt.catalog.database import SqliteArtifactCatalog
+    from grdl_rt.catalog.federated import FederatedArtifactCatalog
+    from grdl_rt.execution.discovery import discover_processors
+
+    entries = CatalogPreferencesManager.get_configured_catalogs()
+    names = {e.name for e in entries}
+    assert {"grdl Catalog", "grdl_eo Catalog", "grdl_sar Catalog"}.issubset(names)
+
+    mgr = CatalogManager()
+    artifacts = mgr.refresh_cache(force=True)
+    assert len(artifacts) > 0
+
+    active = mgr.get_catalog()
+    assert isinstance(active, FederatedArtifactCatalog)
+
+    writable = mgr.get_writable_catalog()
+    assert isinstance(writable, SqliteArtifactCatalog)
+    writable.close()
+
+    discovered = discover_processors()
+    assert "LeeFilter" in discovered
+    assert "SobelFilter" in discovered

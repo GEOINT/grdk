@@ -124,7 +124,7 @@ class _MatrixWorker(QThread):
             # Step 2 — build the matrix
             channels = np.stack([shh, shv, svh, svv], axis=0)
             if self._matrix_type == 'T3':
-                from grdl.image_processing.decomposition.pol_matrix import (
+                from grdl_sar.decomposition.pol_matrix import (
                     CoherencyMatrix,
                 )
                 self.log_message.emit(
@@ -133,7 +133,7 @@ class _MatrixWorker(QThread):
                 )
                 mat = CoherencyMatrix(window_size=self._window_size).compute(channels)
             else:
-                from grdl.image_processing.decomposition.pol_matrix import (
+                from grdl_sar.decomposition.pol_matrix import (
                     CovarianceMatrix,
                 )
                 self.log_message.emit(

@@ -201,7 +201,7 @@ if _QT_AVAILABLE:
         def run(self) -> None:
             try:
                 from grdl.vocabulary import PolarimetricMode
-                from grdl.image_processing.decomposition import (
+                from grdl_sar.decomposition import (
                     PauliDecomposition,
                     DualPolHAlpha,
                 )
@@ -2931,31 +2931,31 @@ if _QT_AVAILABLE:
             win = dlg.win_spin.value()
 
             if "Sharpen" in f_type:
-                proc_name = "grdl.image_processing.filters.edge.UnsharpMaskFilter"
+                proc_name = "grdl_eo.filters.edge.UnsharpMaskFilter"
                 params = {"radius": float(win) / 2.0, "amount": 1.5}
             elif "Gaussian" in f_type:
                 proc_name = "grdl.image_processing.filters.linear.GaussianFilter"
                 params = {"sigma": float(win) / 3.0}
             elif "Sobel" in f_type:
-                proc_name = "grdl.image_processing.filters.edge.SobelFilter"
+                proc_name = "grdl_eo.filters.edge.SobelFilter"
                 params = {"output_type": "magnitude"}
             elif "Laplacian" in f_type:
-                proc_name = "grdl.image_processing.filters.edge.LaplacianFilter"
+                proc_name = "grdl_eo.filters.edge.LaplacianFilter"
                 params = {}
             elif "Lee" in f_type:
-                proc_name = "grdl.image_processing.filters.standard_lee.LeeFilter"
+                proc_name = "grdl_sar.filters.standard_lee.LeeFilter"
                 params = {"kernel_size": int(win)}
             elif "Frost" in f_type:
-                proc_name = "grdl.image_processing.filters.sar_speckle.FrostFilter"
+                proc_name = "grdl_sar.filters.sar_speckle.FrostFilter"
                 params = {"window_size": int(win), "damping_factor": 2.0}
             elif "Kuan" in f_type:
-                proc_name = "grdl.image_processing.filters.sar_speckle.KuanFilter"
+                proc_name = "grdl_sar.filters.sar_speckle.KuanFilter"
                 params = {"window_size": int(win), "num_looks": 1}
             elif "Median" in f_type:
                 proc_name = "grdl.image_processing.filters.rank.MedianFilter"
                 params = {"kernel_size": int(win)}
             else:
-                proc_name = "grdl.image_processing.filters.sar_speckle.BoxcarFilter"
+                proc_name = "grdl_sar.filters.sar_speckle.BoxcarFilter"
                 params = {"window_size": int(win)}
 
             self.statusBar().showMessage(f"Executing {f_type} via grdl-runtime...")
@@ -2987,10 +2987,10 @@ if _QT_AVAILABLE:
 
             method = dlg.method_combo.currentText()
             if "Brovey" in method:
-                proc_name = "grdl.image_processing.fusion.pansharpen.BroveyPanSharpenTransform"
+                proc_name = "grdl_eo.fusion.pansharpen.BroveyPanSharpenTransform"
                 params = {"pan_weight": 1.0}
             else:
-                proc_name = "grdl.image_processing.fusion.pansharpen.SimpleMeanFusionTransform"
+                proc_name = "grdl_eo.fusion.pansharpen.SimpleMeanFusionTransform"
                 params = {"pan_weight": 0.5}
 
             self.statusBar().showMessage(f"Executing {method} via grdl-runtime...")
@@ -3022,7 +3022,7 @@ if _QT_AVAILABLE:
             if dlg.exec() != QDialog.DialogCode.Accepted:
                 return
 
-            proc_name = "grdl.image_processing.spectral.indices.SpectralIndexTransform"
+            proc_name = "grdl_eo.spectral.indices.SpectralIndexTransform"
             params = {
                 "index_type": dlg.selected_index,
                 "nir_idx": dlg.selected_band_a,

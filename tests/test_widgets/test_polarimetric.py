@@ -148,7 +148,7 @@ def test_t3_coherency_matrix_shape():
 
     # Compute T3 matrix (using grdl if available, else skip)
     try:
-        from grdl.image_processing.decomposition.pol_matrix import CoherencyMatrix
+        from grdl_sar.decomposition.pol_matrix import CoherencyMatrix
 
         t3_computer = CoherencyMatrix(window_size=5)
         channels = np.stack([shh, shv, svh, svv], axis=0)
@@ -169,7 +169,7 @@ def test_t3_coherency_matrix_shape():
             assert np.all(np.real(t3[i, i]) >= 0)  # Positive power
 
     except ImportError:
-        pytest.skip("grdl.image_processing.decomposition not available")
+        pytest.skip("grdl_sar.decomposition not available")
 
 
 def test_pauli_decomposition_produces_rgb():
@@ -183,8 +183,8 @@ def test_pauli_decomposition_produces_rgb():
     shh, shv, svh, svv = extract_quad_pol_arrays_strided(stack, max_pixels=0)
 
     try:
-        from grdl.image_processing.decomposition.pol_matrix import CoherencyMatrix
-        from grdl.image_processing.decomposition.pauli import PauliDecomposition
+        from grdl_sar.decomposition.pol_matrix import CoherencyMatrix
+        from grdl_sar.decomposition.pauli import PauliDecomposition
 
         # Compute T3
         t3_computer = CoherencyMatrix(window_size=3)
