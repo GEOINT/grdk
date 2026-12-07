@@ -201,12 +201,13 @@ class OWPreview(OWBaseWidget):
             if proc_class is None:
                 continue
             try:
-                # Try to instantiate processor
-                # Some processors (e.g., CSIProcessor, SublookDecomposition)
-                # require metadata parameters that are not available in preview mode
                 try:
-                    proc = proc_class()
-                except TypeError as te:
+                    from grdl_rt.execution.dispatch import instantiate_processor
+
+                    proc, step_kwargs = instantiate_processor(
+                        proc_class, step.params
+                    )
+                except (TypeError, ValueError, Exception) as te:
                     # Processor requires mandatory parameters we don't have
                     logger.warning(
                         "Preview skipping '%s': requires parameters not "
@@ -214,9 +215,8 @@ class OWPreview(OWBaseWidget):
                         step.processor_name, te
                     )
                     continue
-                
+
                 # Forward progress_callback for long-running processors
-                step_kwargs = dict(step.params)
                 result = self._gpu.apply_transform(proc, result, **step_kwargs)
             except Exception as e:
                 logger.error("Preview step '%s' failed: %s", step.processor_name, e)

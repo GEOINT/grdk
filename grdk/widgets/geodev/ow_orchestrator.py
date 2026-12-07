@@ -465,12 +465,13 @@ class OWOrchestrator(OWBaseWidget):
                 if proc_class is None:
                     continue
                 
-                # Try to instantiate processor
-                # Some processors (e.g., CSIProcessor, SublookDecomposition)
-                # require metadata parameters that are not available in preview mode
                 try:
-                    proc = proc_class()
-                except TypeError as te:
+                    from grdl_rt.execution.dispatch import instantiate_processor
+
+                    proc, step_call_kwargs = instantiate_processor(
+                        proc_class, step.params
+                    )
+                except (TypeError, ValueError, Exception) as te:
                     # Processor requires mandatory parameters we don't have
                     logger.warning(
                         "Preview skipping '%s': requires parameters not "
@@ -478,12 +479,12 @@ class OWOrchestrator(OWBaseWidget):
                         step.processor_name, te
                     )
                     continue
-                
+
                 # Check if GPU was used
                 is_compatible = getattr(proc_class, '__gpu_compatible__', True)
                 if is_compatible and self._gpu.gpu_available:
                     gpu_used = True
-                result = self._gpu.apply_transform(proc, result, **step.params)
+                result = self._gpu.apply_transform(proc, result, **step_call_kwargs)
 
             # Update GPU status based on actual usage
             self._update_gpu_status_display(active=gpu_used)

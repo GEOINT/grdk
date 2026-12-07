@@ -118,7 +118,7 @@ class TestWorkflowMacroRecorder:
         s1 = recorder.add_step(SobelFilter, params={"output_type": "magnitude"})
         assert recorder.step_count() == 1
         assert s1.id == "SobelFilter_1"
-        assert s1.processor_name == "grdl_eo.filters.edge.SobelFilter"
+        assert s1.processor_name == "grdl.image_processing.filters.edge.SobelFilter"
 
         s2 = recorder.add_step(GaussianFilter, params={"sigma": 2.0})
         assert recorder.step_count() == 2
