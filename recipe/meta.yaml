@@ -1,5 +1,5 @@
 {% set name = "grdk" %}
-{% set version = "0.1.4" %}
+{% set version = "0.2.0" %}
 
 package:
   name: {{ name|lower }}
@@ -26,8 +26,8 @@ requirements:
     - python >=3.11
     - numpy >=2.0.0
     - scipy >=1.11.0
-    - grdl >=0.8.1
-    - grdl-runtime >=0.2.0
+    - grdl >=0.9.0
+    - grdl-runtime >=0.3.0
     - pyqt >=6.5
     - orange3 >=3.36
     - orange-widget-base
