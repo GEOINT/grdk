@@ -1,0 +1,55 @@
+{% set name = "grdk" %}
+{% set version = "0.1.4" %}
+
+package:
+  name: {{ name|lower }}
+  version: {{ version }}
+
+source:
+  path: ..
+
+build:
+  number: 0
+  noarch: python
+  script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv
+  entry_points:
+    - grdk-canvas = grdk._launcher:main
+    - grdk-viewer = grdk.viewers.main_window:main
+
+requirements:
+  host:
+    - python >=3.11
+    - pip
+    - setuptools >=68.0
+    - wheel
+  run:
+    - python >=3.11
+    - numpy >=2.0.0
+    - scipy >=1.11.0
+    - grdl >=0.8.1
+    - grdl-runtime >=0.2.0
+    - pyqt >=6.5
+    - orange3 >=3.36
+    - orange-widget-base
+    - napari >=0.4
+
+test:
+  imports:
+    - grdk
+  requires:
+    - pip
+  commands:
+    - pip check
+
+about:
+  home: https://github.com/GEOINT/grdk
+  license: MIT
+  license_family: MIT
+  license_file: LICENSE
+  summary: GEOINT Rapid Development Kit — GUI tooling for CUDA-optimized image processing workflow orchestration
+  dev_url: https://github.com/GEOINT/grdk
+
+extra:
+  recipe-maintainers:
+    - geoint
+
