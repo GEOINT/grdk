@@ -1,0 +1,46 @@
+{
+  "$schema": "https://auragrid.io/schemas/app.manifest.schema.json",
+  "appId": "grdk",
+  "name": "GRDK - Geospatial & Remote Sensing Development Kit",
+  "version": "0.2.0",
+  "description": "Visual workflow canvas and viewer for GRDL geospatial and remote sensing pipelines",
+  "services": [
+    {
+      "masId": "grdk-canvas",
+      "displayName": "GRDK Workflow Canvas",
+      "mode": "LocalOnly",
+      "runtime": "Python",
+      "pythonConfig": {
+        "scriptPath": "src/grdk/_launcher.py",
+        "pythonExecutable": "python",
+        "arguments": "-m grdk._launcher",
+        "managedVenv": "grdl-suite",
+        "managedVenvName": "grdl-suite"
+      }
+    }
+  ],
+  "guiEntryPoints": [
+    {
+      "name": "grdk-canvas",
+      "context": "Python",
+      "entryCommand": "python -m grdk._launcher",
+      "description": "Launch GRDK Orange3 Workflow Canvas"
+    },
+    {
+      "name": "grdk-viewer",
+      "context": "Python",
+      "entryCommand": "python -m grdk.viewers.main_window",
+      "description": "Launch GRDK Napari Image Viewer"
+    }
+  ],
+  "distribution": {
+    "channels": ["stable"],
+    "entrypointCommand": "python -m grdk._launcher",
+    "managedVenvName": "grdl-suite",
+    "compatibleMvenvs": ["grdl-suite"],
+    "mvenvVersion": "1.0.0",
+    "createDesktopShortcut": true,
+    "createLaunchers": true,
+    "tags": ["geoint", "grdk", "grdl", "napari", "orange3", "canvas"]
+  }
+}
